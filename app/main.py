@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from dotenv import load_dotenv
 
@@ -12,6 +13,14 @@ from .routers.secrets import router as secrets_router
 from .routers.ai import router as prompts_router
 from .routers.auth import router as auth_router
 app = FastAPI(title="TralioGo API", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/healthz", response_class=PlainTextResponse)
 def healthz():

@@ -8,3 +8,5 @@ google-cloud-aiplatform==1.71.1
 python-dotenv==1.0.1
 uvicorn[standard]==0.30.6
 
+certifi==2025.10.5
+sendgrid==6.12.5

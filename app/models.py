@@ -19,6 +19,7 @@ class UserIn(BaseModel):
     displayName: Optional[str] = None
     avatarUrl: Optional[str] = None
     role: Optional[str] = "student"
+    emailVerified: Optional[bool] = False
     createdAt: Optional[datetime] = None
 
 class UserOut(UserIn):
@@ -45,3 +46,10 @@ class FlagIn(BaseModel):
 
 class FlagOut(FlagIn):
     id: str
+
+class VerificationAttempt(BaseModel):
+    email: str
+    attempts: int
+    first_attempt: datetime
+    blocked_until: Optional[datetime] = None
+    created_at: datetime

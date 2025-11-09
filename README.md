@@ -1,4 +1,4 @@
-# TralioGo Backend API
+# TrailoGo Backend API
 
 Backend REST API para aplicación de traducción y aprendizaje de idiomas construido con Python, FastAPI y Google Cloud Platform.
 
@@ -177,7 +177,7 @@ python test_vertex.py       # Vertex AI / Gemini
 
 ### Uso con autenticación automática
 
-La colección `TralioGo_Postman_Collection.json` incluye autenticación automática con Firebase ID Tokens:
+La colección `TrailoGo_Postman_Collection.json` incluye autenticación automática con Firebase ID Tokens:
 
 #### Características
 
