@@ -20,10 +20,10 @@ def test_sendgrid():
     message = Mail(
         from_email='carlos@trailogo.com',
         to_emails='krlosparra@gmail.com',
-        subject='🚀 Email de prueba desde TrailioGo API',
+        subject='Email de prueba desde TrailioGo API',
         html_content='''
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h2 style="color: #007bff;">¡Hola desde TrailioGo! 👋</h2>
+            <h2 style="color: #007bff;">¡Hola desde TrailioGo!</h2>
             <p>Este es un email de prueba enviado desde tu API usando SendGrid.</p>
             
             <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0;">
@@ -45,7 +45,7 @@ def test_sendgrid():
             </ul>
             
             <p style="margin-top: 30px;">
-                <strong>¡Tu sistema de verificación por email ya está listo! 🎉</strong>
+                <strong>¡Tu sistema de verificación por email ya está listo!</strong>
             </p>
             
             <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">

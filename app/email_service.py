@@ -214,7 +214,7 @@ class EmailService:
                     
                     <div style="padding: 20px; background-color: #f8d7da; border-radius: 5px; margin: 20px 0;">
                         <p style="margin: 0; color: #721c24;">
-                            <strong>🔒 Seguridad:</strong><br>
+                            <strong>Seguridad:</strong><br>
                             • No compartas este código con nadie<br>
                             • Solo funciona una vez<br>
                             • Si no fuiste tú, cambia tu contraseña inmediatamente

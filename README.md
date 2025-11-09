@@ -5,11 +5,16 @@ Backend REST API para aplicación de traducción y aprendizaje de idiomas constr
 ## Características
 
 - **API REST completa** con FastAPI
+- **Autenticación completa** con Firebase Auth
+- **Verificación por email** con códigos de 6 dígitos
+- **Autenticación de dos factores (2FA)** en todos los logins
+- **Recuperación de contraseña** con códigos temporales
+- **Rate limiting** para prevenir abuso
 - **Base de datos** Firestore (NoSQL)
+- **Servicio de email** integrado con SendGrid
 - **Almacenamiento** Google Cloud Storage  
 - **Gestión de secretos** Secret Manager
 - **IA Generativa** Vertex AI / Gemini
-- **Autenticación** Firebase ID Tokens (opcional)
 - **Documentación automática** Swagger UI
 - **Deploy ready** Google Cloud Run
 
@@ -19,6 +24,8 @@ Backend REST API para aplicación de traducción y aprendizaje de idiomas constr
 - Proyecto Google Cloud Platform
 - Firestore en modo Native
 - Google Cloud CLI configurado
+- Cuenta SendGrid para envío de emails
+- Firebase Web API Key configurada
 
 ## Configuración inicial
 
@@ -57,15 +64,23 @@ cp .env.example .env
 Edita `.env`:
 ```env
 # Autenticación
-REQUIRE_AUTH=false
+REQUIRE_AUTH=true
 
 # Google Cloud Platform  
 GCLOUD_PROJECT=your-project-id
 GOOGLE_CLOUD_PROJECT=your-project-id
 
+# Firebase
+GOOGLE_APPLICATION_CREDENTIALS=./firebase-service-account.json
+FIREBASE_WEB_API_KEY=your-firebase-web-api-key
+
+# Email service (SendGrid)
+SENDGRID_API_KEY=your-sendgrid-api-key
+FROM_EMAIL=your-verified-sender@domain.com
+
 # Vertex AI / Gemini
 VERTEX_LOCATION=us-central1
-VERTEX_MODEL=gemini-1.5-flash
+VERTEX_MODEL=gemini-2.0-flash-001
 
 # Aplicación
 PORT=8080
@@ -74,6 +89,18 @@ HOST=0.0.0.0
 # Desarrollo
 DEBUG=true
 ```
+
+### 5. Configurar Firebase
+
+1. Descarga el archivo de credenciales de Firebase Admin SDK
+2. Renómbralo a `firebase-service-account.json` y colócalo en la raíz del proyecto
+3. Obtén tu Firebase Web API Key desde Firebase Console > Project Settings > General
+
+### 6. Configurar SendGrid
+
+1. Crea una cuenta en SendGrid
+2. Genera un API Key en SendGrid Dashboard
+3. Verifica tu dominio de envío de emails en SendGrid
 
 ## Ejecución local
 
@@ -88,9 +115,19 @@ La aplicación estará disponible en:
 
 ## Endpoints principales
 
-### Core API
+### Autenticación y usuarios
+- `POST /api/v1/users/` - Crear usuario (con verificación automática)
+- `POST /api/v1/auth/verify-email` - Verificar email con código de 6 dígitos
+- `POST /api/v1/auth/login` - Login que siempre envía código 2FA
+- `POST /api/v1/auth/login-with-password` - Login con validación de contraseña + 2FA
+- `POST /api/v1/auth/complete-login` - Completar login con código 2FA
+- `POST /api/v1/auth/forgot-password` - Solicitar código de recuperación
+- `POST /api/v1/auth/verify-reset-code` - Verificar código y obtener token de reset
+- `POST /api/v1/auth/reset-password` - Cambiar contraseña con token
+- `POST /api/v1/auth/resend-verification` - Reenviar código de verificación
+
+### Gestión de usuarios
 - `GET /api/v1/users/` - Listar usuarios
-- `POST /api/v1/users/` - Crear usuario
 - `GET /api/v1/users/{id}` - Obtener usuario
 - `PUT /api/v1/users/{id}` - Actualizar usuario
 - `DELETE /api/v1/users/{id}` - Eliminar usuario
@@ -130,12 +167,39 @@ La aplicación estará disponible en:
 - `PUT /api/v1/prompts/{id}` - Actualizar metadatos
 - `DELETE /api/v1/prompts/{id}` - Eliminar prompt
 
-## Autenticación
+## Flujos de autenticación
 
-Por defecto la autenticación está deshabilitada. Para habilitarla:
+### Registro de usuario
+1. `POST /api/v1/users/` - Crear cuenta con email y contraseña
+2. Se envía automáticamente código de verificación de 6 dígitos
+3. `POST /api/v1/auth/verify-email` - Verificar email con código
 
-1. Configurar `REQUIRE_AUTH=true` en `.env`
-2. Enviar header `Authorization: Bearer <Firebase_ID_Token>` en requests
+### Login con validación de contraseña (recomendado)
+1. `POST /api/v1/auth/login-with-password` - Enviar email y contraseña
+2. Si la contraseña es correcta, se envía código 2FA por email
+3. `POST /api/v1/auth/complete-login` - Completar login con código 2FA
+
+### Login tradicional (solo email)
+1. `POST /api/v1/auth/login` - Enviar solo email
+2. Se envía código 2FA automáticamente
+3. `POST /api/v1/auth/complete-login` - Completar login con código 2FA
+
+### Recuperación de contraseña
+1. `POST /api/v1/auth/forgot-password` - Solicitar recuperación
+2. `POST /api/v1/auth/verify-reset-code` - Verificar código y obtener token
+3. `POST /api/v1/auth/reset-password` - Cambiar contraseña con token
+
+### Rate limiting
+- Máximo 3 intentos de verificación por minuto
+- Bloqueo de 10 minutos después de exceder el límite
+- Los códigos expiran en 15 minutos
+
+### Headers requeridos
+Para endpoints protegidos:
+```
+Authorization: Bearer <Firebase_ID_Token>
+Content-Type: application/json
+```
 
 ## Ingesta de datos
 
@@ -164,7 +228,16 @@ python ingestar_firestore.py --collection users --file users.json --dry-run
 
 ## Testing
 
-### Scripts de prueba servicios individuales, valida que los servicios están disponibles
+### Scripts de prueba de autenticación
+
+```bash
+python test_2fa_login.py         # Prueba login con 2FA
+python test_login_flow.py        # Prueba flujo de login completo
+python test_password_reset.py    # Prueba recuperación de contraseña
+python test_login_with_password.py  # Prueba login con validación de contraseña
+```
+
+### Scripts de prueba de servicios
 
 ```bash
 python test_firestore.py    # Conectividad Firestore
@@ -265,13 +338,17 @@ gcloud run deploy traliogo-api \
 │   ├── main.py              # Aplicación FastAPI principal
 │   ├── deps.py              # Dependencias (DB, auth)
 │   ├── models.py            # Modelos Pydantic
+│   ├── email_service.py     # Servicio de envío de emails (SendGrid)
+│   ├── verification_service.py  # Gestión de códigos de verificación
+│   ├── rate_limiter.py      # Rate limiting para verificaciones
 │   └── routers/             # Endpoints organizados
-│       ├── users.py
-│       ├── history.py  
-│       ├── objects.py
-│       ├── flags.py
-│       ├── secrets.py
-│       └── ai.py
+│       ├── auth.py          # Autenticación y verificación
+│       ├── users.py         # Gestión de usuarios
+│       ├── history.py       # Historial de traducciones
+│       ├── objects.py       # Objetos detectados
+│       ├── flags.py         # Feature flags
+│       ├── secrets.py       # Gestión de secretos
+│       └── ai.py            # IA y prompts
 ├── ingesta/                 # Scripts de ingesta de datos
 │   ├── ingestar_firestore.py
 │   ├── users.json
@@ -279,7 +356,9 @@ gcloud run deploy traliogo-api \
 │   ├── objects.json
 │   └── flags.json
 ├── clientes/                # Scripts de prueba de endpoints
-├── test_*.py                # Tests de conectividad servicios
+├── test_*.py                # Tests de conectividad y autenticación
+├── firebase-service-account.json  # Credenciales Firebase (no incluir en git)
+├── .env                     # Variables de entorno (no incluir en git)
 ├── .env.example             # Template variables de entorno
 ├── requirements.txt         # Dependencias Python
 ├── Dockerfile              # Imagen Docker
@@ -320,3 +399,7 @@ Usar las URLs proporcionadas en logs de error o configurar `firestore.indexes.js
 gcloud auth application-default login
 gcloud auth application-default set-quota-project YOUR_PROJECT_ID
 ```
+
+## Licencia
+
+Este proyecto está bajo una licencia privada. Todos los derechos reservados.
